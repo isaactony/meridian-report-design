@@ -57,10 +57,10 @@ def keep(name, ref, values, number=False):
     return {"name": name, "field": field(ref), "type": "Categorical", "filter": one_of(ref, values, number), "howCreated": "User"}
 
 
-def frame(title=None, sub=None, alt="", size=11, pad=0):
+def frame(title=None, sub=None, alt="", size=11, pad=0, bold=True):
     """Title, subtitle and alt text of a visual. A title can be fixed text or the name of a measure."""
     text = bound(title) if title in M else lit(title or "")
-    out = {"title": [{"properties": {"show": lit(bool(title)), "text": text, "fontSize": lit(size), "bold": lit(True), "fontColor": colour(INK), "titleWrap": lit(True)}}],
+    out = {"title": [{"properties": {"show": lit(bool(title)), "text": text, "fontSize": lit(size), "bold": lit(bold), "fontColor": colour(INK), "titleWrap": lit(True)}}],
            "background": [{"properties": {"show": lit(False)}}], "border": [{"properties": {"show": lit(False)}}], "visualHeader": [{"properties": {"show": lit(False)}}],
            "padding": [{"properties": {k: lit(pad) for k in ("top", "bottom", "left", "right")}}], "general": [{"properties": {"altText": bound(alt) if alt in M else lit(alt)}}]}
     if sub:
@@ -125,7 +125,7 @@ class Page:
             "fill": [{"properties": {"show": lit(False)}}], "outline": [{"properties": {"show": lit(False)}}],
             "accentBar": [{"properties": {"show": lit(False)}}, {"properties": {"show": lit(True), "color": colour(INK), "position": lit("Bottom"), "width": lit(3)}, "selector": on}]},
             container=frame(alt="Page tabs"))
-        self.add("headline", "textbox", (28, 48, 1224, 62), objects={"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": ""}]}]}}]}, container=frame(headline, sub, headline, size=16),
+        self.add("headline", "textbox", (28, 46, 1224, 70), objects={"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": " ", "textStyle": {"fontSize": "1pt"}}]}]}}]}, container=frame(headline, sub, headline, size=16),
                  phone=(0, 0, 324, 96) if phone else None)
         self.period = self.slicer("period", (1112, 6, 140, 38), "Calendar.period", ["H2 2025"], "Half year", sync="period", phone=(0, 98, 160, 44) if phone else None,
                                   filters=[keep("later", "Calendar.period", ["H1 2024", "H2 2024", "H1 2025", "H2 2025"])])
@@ -144,14 +144,37 @@ class Page:
         return out
 
 
-def basis(p, box):
-    p.slicer("basis", box, "Basis.compare_with", ["Target"], "Compare with target or last year", sync="basis")
+def basis(p, box, hidden=False):
+    name = p.slicer("basis", box, "Basis.compare_with", ["Target"], "Compare with target or last year", sync="basis")
+    if hidden:
+        p.visuals[name]["isHidden"] = True
+    return name
+
+
+BOOKMARKS = {"againsttarget": ("Against target", "Target"), "againstlastyear": ("Against last year", "Last year")}
+
+
+def bookmarks():
+    """Two bookmarks that set the hidden comparison slicer of the first page."""
+    out = {"definition/bookmarks/bookmarks.json": {"$schema": f"{BASE}/definition/bookmarksMetadata/1.0.0/schema.json", "items": [{"name": "comparison", "displayName": "Comparison", "children": list(BOOKMARKS)}]}}
+    for name, (label, value) in BOOKMARKS.items():
+        out[f"definition/bookmarks/{name}.bookmark.json"] = {
+            "$schema": f"{BASE}/definition/bookmark/2.1.0/schema.json", "name": name, "displayName": label,
+            "options": {"applyOnlyToTargetVisuals": True, "targetVisualNames": ["performance_basis"], "suppressDisplay": True},
+            "explorationState": {"version": "1.3", "activeSection": "performance", "sections": {"performance": {"visualContainers": {"performance_basis": {"singleVisual": {
+                "visualType": "slicer", "objects": {"merge": {"general": [{"properties": {"filter": {"filter": one_of("Basis.compare_with", [value])}}}]}}}}}}}}}
+    return out
 
 
 def performance():
     p = Page("performance", "Performance")
     p.top("Headline 1", "Hover over a store for the breakdown. Right-click it and choose Drill through for its diagnosis.", phone=True)
-    basis(p, (950, 6, 154, 38))
+    basis(p, (950, 6, 154, 38), hidden=True)
+    p.add("comparison", "bookmarkNavigator", (800, 6, 300, 38), objects={
+        "bookmarks": [{"properties": {"bookmarkGroup": lit("comparison"), "selectedBookmark": lit("againsttarget"), "allowDeselectionBookmark": lit(False)}}],
+        "text": [{"properties": {"fontColor": colour(MUTED), "fontSize": lit(10)}, "selector": {"id": "default"}}, {"properties": {"fontColor": colour(INK), "bold": lit(True), "fontSize": lit(10)}, "selector": {"id": "selected"}}],
+        "fill": [{"properties": {"show": lit(True), "fillColor": colour("#ffffff")}, "selector": {"id": "default"}}, {"properties": {"show": lit(True), "fillColor": colour("#e9edf0")}, "selector": {"id": "selected"}}],
+        "outline": [{"properties": {"show": lit(True), "lineColor": colour("#dfe4e8")}, "selector": {"id": "default"}}]}, container=frame(alt="Compare with target or with last year"))
     cols = [("Store.store", "Store", 110), ("Of baseline", "Achieved", 72), ("Gap bar", "Gap", 200), ("Largest cause", "Largest cause", 124), ("Trend", "Share of target, 24 months", 150), ("Bullet", "Against plan", 162),
             ("Net sales", "Net sales", 90), ("Refund rate", "Refunded", 76), ("Rank move", "Rank move", 84), ("Store.region", "Region", 80)]
     ref = {c: (f"Sales.{c}" if c in M else c) for c, _, _ in cols}
@@ -178,7 +201,7 @@ def variance():
     p.top("Headline 2", "Planned basket and discount come from the same months a year earlier. Planned orders are what the target would then need.", {"value": ["Brighton"], "sync": "store"})
     basis(p, (788, 6, 154, 38))
     p.deneb("gap", (28, 118, 650, 500), GAP, specs.waterfall(), "How the gap opened", "The bars start above zero so that the steps are readable", "Headline 2", filters=[keep("gapsteps", "Step.chart", ["gap"])])
-    p.add("refunds", "textbox", (28, 632, 650, 60), objects={"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": ""}]}]}}]}, container=frame("Refund note", alt="Refund note", size=10))
+    p.add("refunds", "textbox", (28, 632, 650, 60), objects={"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": " ", "textStyle": {"fontSize": "1pt"}}]}]}}]}, container=frame("Refund note", alt="Refund note", size=10, bold=False))
     p.deneb("drivers", (706, 118, 546, 520), ["Compare store.compare_store", "Step.step_sort", "Step value of each store", "Gap of each store", "Is this store"], specs.drivers(), "The same split for every shop",
             "All bars share one scale, largest shortfall first", "Bars for orders, basket size and discount for each of the 15 shops, with the picked store in dark", filters=[keep("driversteps", "Step.chart", ["gap"]), keep("three", "Step.step_sort", [2, 3, 4], True)])
     return p
@@ -197,8 +220,8 @@ def diagnosis():
     p.deneb("peers", (714, 118, 538, 350), ["Metric.metric", "Metric.metric_sort", "Metric.good_direction", "Compare store.compare_store", "Similar store value", "Similar store label", "Is this store"], specs.peers(),
             "Compared with similar stores", "Similar stores named", "Six measures of this store beside its four most similar stores", phone=(0, 362, 324, 270))
     p.add("reasons", "clusteredBarChart", (714, 480, 538, 216), {"Category": [{**projection("Returns.reason"), "active": True}], "Y": [projection("Refunds")]},
-          {"valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}], "labels": [{"properties": {"show": lit(True), "fontSize": lit(9), "color": colour(INK), "labelDisplayUnits": lit(1000)}}],
-           "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "fontSize": lit(9), "labelColor": colour(INK)}}], "dataPoint": [{"properties": {"fill": colour("#8fa1b0")}}]},
+          {"valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}], "labels": [{"properties": {"show": lit(True), "fontSize": lit(9), "color": colour(INK), "labelDisplayUnits": lit(1000), "labelPrecision": lit(1)}}],
+           "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "preferredCategoryWidth": lit(20), "innerPadding": lit(30), "fontSize": lit(9), "labelColor": colour(INK)}}], "dataPoint": [{"properties": {"fill": colour("#8fa1b0")}}]},
           frame("Why goods came back", "Refunds by stated reason", "Refunds by reason, largest first"), sort=("Refunds", "Descending"), phone=(0, 638, 324, 200))
     return p
 
@@ -212,9 +235,9 @@ def products():
                    "All stores and years. Orange pairs share an order far more often than chance", "Matrix of product groups bought together, compared with chance")
     p.ignore(p.period, pair)
     p.ignore(p.store, pair)
-    p.slicer("breakdown", (1112, 474, 140, 38), "Break down by.Break down by", None, "Break down by", single=True)
+    p.slicer("breakdown", (1112, 474, 140, 38), "Break down by.Break down by", ["Category"], "Break down by")
     p.add("breakdowntable", "pivotTable", (654, 480, 440, 216), {"Rows": [{**projection("Product.category"), "active": True}], "Columns": [{**projection("Compare.Time"), "active": True}], "Values": [projection("Net sales")]},
-          {"subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(False)}}], "grid": [{"properties": {"textSize": lit(9), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0")}}],
+          {"rowHeaders": [{"properties": {"showExpandCollapseButtons": lit(False), "stepped": lit(False)}}], "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(False)}}], "grid": [{"properties": {"textSize": lit(9), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0")}}],
            "columnHeaders": [{"properties": {"fontColor": colour(MUTED)}}]}, frame("Net sales, broken down", "Pick what to break it down by on the right", "Net sales now and a year before, with the change"))
     q = p.visuals["products_breakdowntable"]["visual"]["query"]["queryState"]["Rows"]
     q["fieldParameters"] = [{"parameterExpr": field("Break down by.Break down by"), "index": 0, "length": 1}]
@@ -225,9 +248,9 @@ def what_if():
     p = Page("scenario", "Scenario")
     p.top("Headline 5", "Move a slider to see the effect on the chosen half year.", {"value": ["Brighton"], "sync": "store"})
     for i, (n, ref, start, title) in enumerate([("discount", "Discount change.discount_points", 0, "Change in discount, points"), ("refund", "Refund change.refund_points", 0, "Change in refunds, points"),
-                                                ("basket", "Basket change.basket_percent", 0, "Change in basket size, %"), ("loss", "Order loss.loss_percent", 1.0, "Orders lost per point of discount removed, %")]):
-        p.slider(n, (28, 122 + i * 104, 320, 96), ref, start, title)
-    p.add("note", "textbox", (28, 548, 320, 140), objects={"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": t, "textStyle": {"fontSize": "9pt", "color": MUTED}}]} for t in (
+                                                ("basket", "Basket change.basket_percent", 0, "Change in basket size, %"), ("loss", "Order loss.loss_percent", 1, "Orders lost per point of discount removed, %")]):
+        p.slider(n, (28, 120 + i * 112, 320, 110), ref, start, title)
+    p.add("note", "textbox", (28, 574, 320, 130), objects={"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": t, "textStyle": {"fontSize": "9pt", "color": MUTED}}]} for t in (
         "The last slider is an assumption, not something measured. Cutting discounts can lose customers, and the answer depends on how many.", "Refunded goods count as a full loss of the refund, with no resale value.")]}}]}, container=frame(alt="What the scenario assumes"))
     p.deneb("result", (390, 118, 862, 270), ["Net sales", "Scenario net sales", "Profit after refunds", "Scenario profit", "Target"], specs.scenario(), "Actual and scenario", "Same scale for both measures", "Headline 5")
     p.deneb("grid", (390, 404, 862, 290), ["Grid discount.grid_points", "Grid loss.grid_loss", "Scenario grid"], specs.grid(), "Change in profit for other discount levels",
@@ -258,6 +281,7 @@ def files(model_id):
         "definition/pages/pages.json": {"$schema": f"{BASE}/definition/pagesMetadata/1.1.0/schema.json", "pageOrder": [p.name for p in pages], "activePageName": pages[0].name},
         "StaticResources/SharedResources/BaseThemes/Fluent2-CY26SU11.json": (HERE / "Fluent2-CY26SU11.json").read_bytes(),
         "StaticResources/RegisteredResources/Meridian.json": (HERE / "theme.json").read_bytes()}
+    out.update(bookmarks())
     for p in pages:
         out.update(p.files())
     return out

@@ -56,6 +56,6 @@ save("basis", pd.DataFrame({"compare_with": ["Target", "Last year"], "basis_sort
 save("discount_change", pd.DataFrame({"discount_points": range(-30, 11)}))
 save("refund_change", pd.DataFrame({"refund_points": range(-15, 11)}))
 save("basket_change", pd.DataFrame({"basket_percent": range(-20, 41)}))
-save("order_loss", pd.DataFrame({"loss_percent": np.arange(0, 4.01, .1).round(1)}))
+save("order_loss", pd.DataFrame({"loss_percent": range(0, 6)}))
 save("grid_discount", pd.DataFrame({"grid_points": [0, -5, -10, -15, -20, -25]}))
-save("grid_loss", pd.DataFrame({"grid_loss": [0.0, 1.0, 2.0, 3.0, 4.0]}))
+save("grid_loss", pd.DataFrame({"grid_loss": [0, 1, 2, 3, 4]}))

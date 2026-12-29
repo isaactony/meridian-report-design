@@ -18,8 +18,8 @@ TABLES = {  # model table: (delta table, {column: type})
     "Metric": ("metric", {"metric_sort": I, "metric": S, "good_direction": I}),
     "Basis": ("basis", {"compare_with": S, "basis_sort": I}),
     "Discount change": ("discount_change", {"discount_points": I}), "Refund change": ("refund_change", {"refund_points": I}),
-    "Basket change": ("basket_change", {"basket_percent": I}), "Order loss": ("order_loss", {"loss_percent": N}),
-    "Grid discount": ("grid_discount", {"grid_points": I}), "Grid loss": ("grid_loss", {"grid_loss": N}),
+    "Basket change": ("basket_change", {"basket_percent": I}), "Order loss": ("order_loss", {"loss_percent": I}),
+    "Grid discount": ("grid_discount", {"grid_points": I}), "Grid loss": ("grid_loss", {"grid_loss": I}),
 }
 SORT = {("Calendar", "period"): "period_sort", ("Calendar", "weekday"): "weekday_sort", ("Metric", "metric"): "metric_sort", ("Basis", "compare_with"): "basis_sort"}
 HIDDEN = {"store_id", "product_id", "period_sort", "weekday_sort", "metric_sort", "basis_sort", "step_sort", "compare_id"}

@@ -1,13 +1,14 @@
 """The Vega-Lite charts that Deneb draws. Field names are the names in the model."""
 HOT, INK, DARK, BAR, MUTED, GRID = "#c2410c", "#1b2733", "#3d4f5f", "#8fa1b0", "#5d6b78", "#dfe4e8"
-CONFIG = {"view": {"stroke": None}, "font": "Segoe UI", "background": None, "text": {"fontSize": 12, "color": INK},
-          "axis": {"labelFontSize": 12, "labelColor": MUTED, "titleFontSize": 12, "titleColor": MUTED, "titleFontWeight": "normal", "grid": False, "domain": False, "ticks": False}}
+FONT = "Segoe UI, wf_segoe-ui_normal, Helvetica Neue, Helvetica, Arial, sans-serif"
+CONFIG = {"view": {"stroke": None}, "font": FONT, "background": None, "text": {"font": FONT, "fontSize": 12, "color": INK}, "title": {"font": FONT},
+          "axis": {"labelFont": FONT, "titleFont": FONT, "labelFontSize": 12, "labelColor": MUTED, "titleFontSize": 12, "titleColor": MUTED, "titleFontWeight": "normal", "grid": False, "domain": False, "ticks": False}}
 
 
 def money(v, plus=False):
     """A Vega expression that writes -55465 as −£55k."""
     a = f"abs({v})"
-    sign = f"({v} < 0 ? '−' : '{'+' if plus else ''}')"
+    sign = f"({v} <= -0.5 ? '−' : {v} < 0.5 ? '' : '{'+' if plus else ''}')"
     return f"{sign} + '£' + ({a} >= 1e6 ? format({a} / 1e6, '.2f') + 'm' : {a} >= 1e3 ? format({a} / 1e3, {a} < 1e4 ? '.1f' : '.0f') + 'k' : format({a}, '.0f'))"
 
 
@@ -60,7 +61,7 @@ def drivers():
     here = "datum['Is this store'] == 1"
     return {"data": {"name": "dataset"}, "transform": [{"filter": "datum.compare_store != 'Online' && isValid(datum['Step value of each store'])"},
                                                        {"joinaggregate": [{"op": "min", "field": "Step value of each store", "as": "worst"}], "groupby": ["compare_store"]}],
-            "hconcat": [{"width": 118, "height": 405, "title": {"text": n, "fontSize": 12, "fontWeight": "normal", "color": MUTED},
+            "hconcat": [{"width": 128, "height": 420, "title": {"text": n, "fontSize": 12, "fontWeight": "normal", "color": MUTED},
                          "transform": [{"filter": f"datum.step_sort == {i}"}], "mark": {"type": "bar", "height": 14},
                          "encoding": {"y": {**y, "axis": {"labelPadding": 8, "labelLimit": 110} if i == 2 else None},
                                       "x": q("Step value of each store", title=None, axis={"labels": False, "grid": True, "values": [0], "gridColor": "#9aa7b1"}),
@@ -138,8 +139,8 @@ def pairs():
         {"mark": {"type": "rect"}, "encoding": {"x": x, "y": y, "color": {"condition": {"test": "datum['Pair lift'] > 1.5", "value": HOT}, "field": "Pair lift", "type": "quantitative", "legend": None,
                                                                                    "scale": {"domain": [0.6, 1.5], "range": ["#f6f7f8", "#9fb0bd"], "clamp": True}},
                                                 "tooltip": [{"field": "subcategory_a", "title": "One"}, {"field": "subcategory_b", "title": "Other"}, q("Pair lift", title="Times chance", format=".1f")]}},
-        {"transform": hot + calc(words="'with ' + datum.subcategory_a + ', ' + format(datum['Pair lift'], '.1f') + '×'"), "mark": {"type": "text", "align": "left", "dx": 12, "color": HOT, "fontWeight": 600},
-         "encoding": {"x": x, "y": y, "text": {"field": "words"}}}])
+        *[{"transform": hot + [{"filter": f"datum.subcategory_a {side} 'M'"}] + calc(words="'with ' + datum.subcategory_a + ', ' + format(datum['Pair lift'], '.1f') + '×'"),
+           "mark": {"type": "text", "align": align, "dx": dx, "color": HOT, "fontWeight": 600}, "encoding": {"x": x, "y": y, "text": {"field": "words"}}} for side, align, dx in (("<", "left", 17), (">", "right", -17))]])
 
 
 def scenario():
@@ -163,5 +164,5 @@ def grid():
     v = "datum['Scenario grid']"
     return chart(transform=calc(size=f"abs({v})") + [{"joinaggregate": [{"op": "max", "field": "size", "as": "most"}]}]
                  + calc(tone=f"datum.most == 0 ? 0 : {v} / datum.most", words=money(v, True)), layer=[
-        {"mark": "rect", "encoding": {"x": x, "y": y, "color": q("tone", legend=None, scale={"domain": [-1, 0, 1], "range": ["#e9a88e", "#f7f8f9", "#9fb0bd"]})}},
+        {"mark": "rect", "encoding": {"x": x, "y": y, "color": q("tone", legend=None, scale={"domain": [-1, 0, 1], "range": ["#e9a88e", "#f7f8f9", "#9fb0bd"], "interpolate": "rgb"})}},
         {"mark": "text", "encoding": {"x": x, "y": y, "text": {"field": "words"}, "color": {"value": INK}}}])

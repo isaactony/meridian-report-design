@@ -101,14 +101,14 @@ VAR history =
     )"""
 add("Normal range", "Normal share", BASE + "\nRETURN AVERAGEX ( history, [@share] )", PCT)
 add("Normal range", "Usual spread", BASE + """
-VAR moves =
+VAR monthlyMoves =
     ADDCOLUMNS (
         FILTER ( history, 'Calendar'[month_start] > DATE ( 2023, 1, 1 ) ),
         "@move",
-            VAR before = EDATE ( 'Calendar'[month_start], -1 )
-            RETURN ABS ( [@share] - MAXX ( FILTER ( history, 'Calendar'[month_start] = before ), [@share] ) )
+            VAR priorMonth = EDATE ( 'Calendar'[month_start], -1 )
+            RETURN ABS ( [@share] - MAXX ( FILTER ( history, 'Calendar'[month_start] = priorMonth ), [@share] ) )
     )
-RETURN AVERAGEX ( moves, [@move] ) / 1.128""", PCT1)
+RETURN AVERAGEX ( monthlyMoves, [@move] ) / 1.128""", PCT1)
 add("Normal range", "Lower limit", "[Normal share] - 3 * [Usual spread]", PCT)
 add("Normal range", "Upper limit", "[Normal share] + 3 * [Usual spread]", PCT)
 add("Normal range", "Months below range", """
@@ -172,7 +172,7 @@ add("What if", "Profit after refunds", "[Profit] - [Refunds]", GBP)
 add("What if", "Scenario net sales", SCEN.format(out="net", **PICKED), GBP)
 add("What if", "Scenario profit", SCEN.format(out="net - cost - net * refunds", **PICKED), GBP)
 add("What if", "Scenario grid", SCEN.format(d="SELECTEDVALUE ( 'Grid discount'[grid_points] )", loss="SELECTEDVALUE ( 'Grid loss'[grid_loss] )",
-                                            out="net - cost - net * refunds - [Profit after refunds]"), GBP)
+                                            out="ROUND ( net - cost - net * refunds - [Profit after refunds], 0 )"), GBP)
 
 # ---- sentences
 K = 'VAR big = ABS ( {v} )\nRETURN IF ( {v} < 0, "−" ) & IF ( big >= 1000000, FORMAT ( big / 1000000, "£0.00" ) & "m", IF ( big >= 1000, FORMAT ( big / 1000, IF ( big < 10000, "£0.0", "£0" ) ) & "k", FORMAT ( big, "£0" ) ) )'
