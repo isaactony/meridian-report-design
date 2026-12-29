@@ -93,20 +93,20 @@ RETURN IF ( a < b, DIVIDE ( COUNTROWS ( INTERSECT ( withA, withB ) ) * allOrders
 
 # ---- normal range of a store: mean of the first 18 months plus or minus three sigma from the moving range
 BASE = """
-VAR months =
+VAR history =
     CALCULATETABLE (
         ADDCOLUMNS ( VALUES ( 'Calendar'[month_start] ), "@share", CALCULATE ( [Of target] ) ),
         REMOVEFILTERS ( 'Calendar' ),
         'Calendar'[date] < DATE ( 2024, 7, 1 )
     )"""
-add("Normal range", "Normal share", BASE + "\nRETURN AVERAGEX ( months, [@share] )", PCT)
+add("Normal range", "Normal share", BASE + "\nRETURN AVERAGEX ( history, [@share] )", PCT)
 add("Normal range", "Usual spread", BASE + """
 VAR moves =
     ADDCOLUMNS (
-        FILTER ( months, 'Calendar'[month_start] > DATE ( 2023, 1, 1 ) ),
+        FILTER ( history, 'Calendar'[month_start] > DATE ( 2023, 1, 1 ) ),
         "@move",
             VAR before = EDATE ( 'Calendar'[month_start], -1 )
-            RETURN ABS ( [@share] - MAXX ( FILTER ( months, 'Calendar'[month_start] = before ), [@share] ) )
+            RETURN ABS ( [@share] - MAXX ( FILTER ( history, 'Calendar'[month_start] = before ), [@share] ) )
     )
 RETURN AVERAGEX ( moves, [@move] ) / 1.128""", PCT1)
 add("Normal range", "Lower limit", "[Normal share] - 3 * [Usual spread]", PCT)
@@ -202,12 +202,12 @@ add("Sentences", "Refund note", """
 add("Sentences", "Headline 3", """
 VAR who = SELECTEDVALUE ( Store[store] )
 VAR n = [Months below range]
-VAR months = COUNTROWS ( VALUES ( 'Calendar'[month_start] ) )
+VAR history = COUNTROWS ( VALUES ( 'Calendar'[month_start] ) )
 RETURN
     SWITCH (
         TRUE (),
         ISBLANK ( who ), "Right-click a store on the Performance page and choose Drill through",
-        n > 0, who & " was below its normal range in " & n & " of " & months & " months",
+        n > 0, who & " was below its normal range in " & n & " of " & history & " months",
         [Refunds jumped] = 1, who & "'s sales look normal, but refunds rose from " & FORMAT ( [Refund rate LY], "0%" ) & " to " & FORMAT ( [Refund rate], "0%" ) & " of sales",
         who & " stayed inside its normal range"
     )""")
@@ -216,10 +216,10 @@ VAR who = SELECTEDVALUE ( Store[store], "All stores" )
 VAR v = [Effect of volume]
 VAR m = [Effect of mix]
 VAR d = [Net sales] - [Net sales LY] - v - m
-VAR top = MAX ( MAX ( ABS ( v ), ABS ( m ) ), ABS ( d ) )
-VAR amount = SWITCH ( top, ABS ( v ), v, ABS ( m ), m, d )
+VAR largest = MAX ( MAX ( ABS ( v ), ABS ( m ) ), ABS ( d ) )
+VAR amount = SWITCH ( largest, ABS ( v ), v, ABS ( m ), m, d )
 RETURN
-    who & ": " & SWITCH ( top, ABS ( v ), "units sold", ABS ( m ), "product mix", "discounts" ) & " moved sales most, by "
+    who & ": " & SWITCH ( largest, ABS ( v ), "units sold", ABS ( m ), "product mix", "discounts" ) & " moved sales most, by "
         & IF ( amount < 0, "−", "+" ) & FORMAT ( ABS ( amount ) / 1000, "£#,0" ) & "k" """)
 add("Sentences", "Headline 5", """
 VAR who = SELECTEDVALUE ( Store[store], "All stores" )
@@ -237,16 +237,16 @@ URI = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='{w
 N = 'FORMAT ( {0}, "0.0", "en-US" )'.format
 add("Cell charts", "Trend", f"""
 VAR lastDay = MAX ( 'Calendar'[date] )
-VAR points =
+VAR shares =
     CALCULATETABLE (
         ADDCOLUMNS ( VALUES ( 'Calendar'[month_start] ), "@share", CALCULATE ( [Of target] ) ),
         REMOVEFILTERS ( 'Calendar' ),
         'Calendar'[date] > EDATE ( lastDay, -24 ) && 'Calendar'[date] <= lastDay
     )
-VAR firstMonth = MINX ( points, 'Calendar'[month_start] )
+VAR firstMonth = MINX ( shares, 'Calendar'[month_start] )
 VAR drawn =
     ADDCOLUMNS (
-        points,
+        shares,
         "@x", 4 + DATEDIFF ( firstMonth, 'Calendar'[month_start], MONTH ) * 4.8,
         "@y", 22 - ( MIN ( 1.2, MAX ( 0.5, [@share] ) ) - 0.5 ) / 0.7 * 20
     )
