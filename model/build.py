@@ -71,7 +71,7 @@ def field_parameter():
 
 
 def calculation_group():
-    before = "CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( Calendar[date] ) )"
+    before = "CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( 'Calendar'[date] ) )"
     items = [("Now", "SELECTEDMEASURE ()", None), ("Year before", before, None), ("Change", f"SELECTEDMEASURE () - {before}", None),
              ("Change %", f"DIVIDE ( SELECTEDMEASURE () - {before}, {before} )", '"+0.0%;-0.0%;0.0%"')]
     out = []

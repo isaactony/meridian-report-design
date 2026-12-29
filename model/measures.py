@@ -1,7 +1,7 @@
 """Every measure of the model: name -> (folder, format, DAX)."""
 GBP, PCT, PCT1, INT = "£#,0;-£#,0;£0", "0%", "0.0%", "#,0"
 HOT, INK, BAR, MUTED = "%23c2410c", "%231b2733", "%238fa1b0", "%23e9edf0"
-LAST_YEAR = "SAMEPERIODLASTYEAR ( Calendar[date] )"
+LAST_YEAR = "SAMEPERIODLASTYEAR ( 'Calendar'[date] )"
 M = {}
 
 
@@ -57,7 +57,7 @@ VAR d = [Effect of discount]
 RETURN
     SWITCH ( MIN ( MIN ( o, b ), d ), o, "fewer orders", b, "smaller baskets", "deeper discounts" )""")
 add("Gap", "Rank", "IF ( HASONEVALUE ( Store[store] ) && NOT ISBLANK ( [Net sales] ), RANKX ( ALLSELECTED ( Store ), [Of baseline],, DESC ) )", "0")
-add("Gap", "Rank before", "CALCULATE ( [Rank], DATEADD ( Calendar[date], -6, MONTH ) )", "0")
+add("Gap", "Rank before", "CALCULATE ( [Rank], DATEADD ( 'Calendar'[date], -6, MONTH ) )", "0")
 add("Gap", "Rank move", 'IF ( NOT ISBLANK ( [Rank] ), [Rank before] & " → " & [Rank] )')
 
 # ---- rows for the two waterfalls
@@ -78,7 +78,7 @@ SWITCH (
 add("Charts", "Step name", """
 VAR s = SELECTEDVALUE ( Step[step] )
 RETURN SWITCH ( s, "Baseline", SELECTEDVALUE ( Basis[compare_with], "Target" ), "Last year", [Period LY], "This year", [Period], s )""")
-add("Charts", "Period", "MAX ( Calendar[period] )")
+add("Charts", "Period", "MAX ( 'Calendar'[period] )")
 add("Charts", "Period LY", f"CALCULATE ( [Period], {LAST_YEAR} )")
 add("Mix", "Effect of volume", "( [Units] - [Units LY] ) * DIVIDE ( [Net sales LY], [Units LY] )", GBP)
 add("Mix", "Effect of mix", """
@@ -95,26 +95,26 @@ RETURN IF ( a < b, DIVIDE ( COUNTROWS ( INTERSECT ( withA, withB ) ) * allOrders
 BASE = """
 VAR months =
     CALCULATETABLE (
-        ADDCOLUMNS ( VALUES ( Calendar[month_start] ), "@share", CALCULATE ( [Of target] ) ),
-        REMOVEFILTERS ( Calendar ),
-        Calendar[date] < DATE ( 2024, 7, 1 )
+        ADDCOLUMNS ( VALUES ( 'Calendar'[month_start] ), "@share", CALCULATE ( [Of target] ) ),
+        REMOVEFILTERS ( 'Calendar' ),
+        'Calendar'[date] < DATE ( 2024, 7, 1 )
     )"""
 add("Normal range", "Normal share", BASE + "\nRETURN AVERAGEX ( months, [@share] )", PCT)
 add("Normal range", "Usual spread", BASE + """
 VAR moves =
     ADDCOLUMNS (
-        FILTER ( months, Calendar[month_start] > DATE ( 2023, 1, 1 ) ),
+        FILTER ( months, 'Calendar'[month_start] > DATE ( 2023, 1, 1 ) ),
         "@move",
-            VAR before = EDATE ( Calendar[month_start], -1 )
-            RETURN ABS ( [@share] - MAXX ( FILTER ( months, Calendar[month_start] = before ), [@share] ) )
+            VAR before = EDATE ( 'Calendar'[month_start], -1 )
+            RETURN ABS ( [@share] - MAXX ( FILTER ( months, 'Calendar'[month_start] = before ), [@share] ) )
     )
 RETURN AVERAGEX ( moves, [@move] ) / 1.128""", PCT1)
 add("Normal range", "Lower limit", "[Normal share] - 3 * [Usual spread]", PCT)
 add("Normal range", "Upper limit", "[Normal share] + 3 * [Usual spread]", PCT)
 add("Normal range", "Months below range", """
 VAR limit = [Lower limit]
-RETURN COUNTROWS ( FILTER ( VALUES ( Calendar[month_start] ), CALCULATE ( [Of target] ) < limit ) ) + 0""", "0")
-add("Normal range", "Orders 52 weeks earlier", "CALCULATE ( [Orders], DATEADD ( Calendar[date], -364, DAY ) )", INT)
+RETURN COUNTROWS ( FILTER ( VALUES ( 'Calendar'[month_start] ), CALCULATE ( [Of target] ) < limit ) ) + 0""", "0")
+add("Normal range", "Orders 52 weeks earlier", "CALCULATE ( [Orders], DATEADD ( 'Calendar'[date], -364, DAY ) )", INT)
 
 # ---- similar stores: the four shops closest in sales last year
 add("Similar stores", "Metric value", """
@@ -202,7 +202,7 @@ add("Sentences", "Refund note", """
 add("Sentences", "Headline 3", """
 VAR who = SELECTEDVALUE ( Store[store] )
 VAR n = [Months below range]
-VAR months = COUNTROWS ( VALUES ( Calendar[month_start] ) )
+VAR months = COUNTROWS ( VALUES ( 'Calendar'[month_start] ) )
 RETURN
     SWITCH (
         TRUE (),
@@ -236,27 +236,27 @@ RETURN
 URI = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='24' viewBox='0 0 {w} 24'>"
 N = 'FORMAT ( {0}, "0.0", "en-US" )'.format
 add("Cell charts", "Trend", f"""
-VAR lastDay = MAX ( Calendar[date] )
+VAR lastDay = MAX ( 'Calendar'[date] )
 VAR points =
     CALCULATETABLE (
-        ADDCOLUMNS ( VALUES ( Calendar[month_start] ), "@share", CALCULATE ( [Of target] ) ),
-        REMOVEFILTERS ( Calendar ),
-        Calendar[date] > EDATE ( lastDay, -24 ) && Calendar[date] <= lastDay
+        ADDCOLUMNS ( VALUES ( 'Calendar'[month_start] ), "@share", CALCULATE ( [Of target] ) ),
+        REMOVEFILTERS ( 'Calendar' ),
+        'Calendar'[date] > EDATE ( lastDay, -24 ) && 'Calendar'[date] <= lastDay
     )
-VAR firstMonth = MINX ( points, Calendar[month_start] )
+VAR firstMonth = MINX ( points, 'Calendar'[month_start] )
 VAR drawn =
     ADDCOLUMNS (
         points,
-        "@x", 4 + DATEDIFF ( firstMonth, Calendar[month_start], MONTH ) * 4.8,
+        "@x", 4 + DATEDIFF ( firstMonth, 'Calendar'[month_start], MONTH ) * 4.8,
         "@y", 22 - ( MIN ( 1.2, MAX ( 0.5, [@share] ) ) - 0.5 ) / 0.7 * 20
     )
-VAR lastPoint = TOPN ( 1, drawn, Calendar[month_start], DESC )
+VAR lastPoint = TOPN ( 1, drawn, 'Calendar'[month_start], DESC )
 VAR colour = IF ( MAXX ( lastPoint, [@share] ) < [Lower limit], "{HOT}", "{INK}" )
 RETURN
     IF (
         HASONEVALUE ( Store[store] ) && NOT ISBLANK ( [Net sales] ),
         "{URI.format(w=124)}<line x1='0' x2='124' y1='7.7' y2='7.7' stroke='%23c9d1d7'/><polyline fill='none' stroke='{INK}' stroke-width='1.4' points='"
-            & CONCATENATEX ( drawn, {N("[@x]")} & "," & {N("[@y]")}, " ", Calendar[month_start] )
+            & CONCATENATEX ( drawn, {N("[@x]")} & "," & {N("[@y]")}, " ", 'Calendar'[month_start] )
             & "'/><circle r='2.8' fill='" & colour & "' cx='" & {N("MAXX ( lastPoint, [@x] )")} & "' cy='" & {N("MAXX ( lastPoint, [@y] )")} & "'/></svg>"
     )""", image=True)
 add("Cell charts", "Bullet", f"""
@@ -281,3 +281,10 @@ RETURN
             & "' fill='" & colour & "'/><text font-family='Segoe UI,sans-serif' font-size='12' y='16' fill='" & ink & "' text-anchor='" & IF ( gap < 0, "end", "start" )
             & "' x='" & {N("IF ( gap < 0, 115 - size, 125 + size )")} & "'>" & words & "</text></svg>"
     )""", image=True)
+
+# ---- the same figures for every shop, whatever store is picked, and colours for table text
+OTHER = "REMOVEFILTERS ( Store ), TREATAS ( VALUES ( 'Compare store'[compare_id] ), Store[store_id] )"
+add("Charts", "Step value of each store", f"CALCULATE ( [Step value], {OTHER} )", GBP)
+add("Charts", "Gap of each store", f"CALCULATE ( [Gap], {OTHER} )", GBP)
+add("Charts", "Colour of share", 'IF ( [Of baseline] < 0.9, "#c2410c", "#1b2733" )')
+add("Charts", "Colour of refunds", 'IF ( [Refunds jumped] = 1, "#c2410c", "#1b2733" )')
