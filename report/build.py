@@ -129,8 +129,8 @@ class Page:
             "accentBar": [{"properties": {"show": lit(False)}}, {"properties": {"show": lit(True), "color": colour(INK), "position": lit("Bottom"), "width": lit(3)}, "selector": on}]},
             container=frame(alt="Page tabs"))
         self.add("headline", "shape", (28, 46, 1224, 70), objects=NOTHING, container=frame(headline, sub, headline, size=16),
-                 phone=(0, 0, 324, 96) if phone else None)
-        self.period = self.slicer("period", (1112, 6, 140, 38), "Calendar.period", ["H2 2025"], "Half year", sync="period", phone=(0, 98, 160, 44) if phone else None,
+                 phone=(0, 0, 324, 130) if phone else None)
+        self.period = self.slicer("period", (1112, 6, 140, 38), "Calendar.period", ["H2 2025"], "Half year", sync="period", phone=(0, 132, 160, 44) if phone else None,
                                   filters=[keep("later", "Calendar.period", ["H1 2024", "H2 2024", "H1 2025", "H2 2025"])])
         if store is not None:
             self.store = self.slicer("store", (950, 6, 154, 38), "Store.store", store.get("value"), "Store", sync=store.get("sync"))
@@ -177,7 +177,7 @@ def performance():
         "bookmarks": [{"properties": {"bookmarkGroup": lit("comparison"), "selectedBookmark": lit("againsttarget"), "allowDeselectionBookmark": lit(False)}}],
         "text": [{"properties": {"fontColor": colour(MUTED), "fontSize": lit(10)}, "selector": {"id": "default"}}, {"properties": {"fontColor": colour(INK), "bold": lit(True), "fontSize": lit(10)}, "selector": {"id": "selected"}}],
         "fill": [{"properties": {"show": lit(True), "fillColor": colour("#ffffff")}, "selector": {"id": "default"}}, {"properties": {"show": lit(True), "fillColor": colour("#e9edf0")}, "selector": {"id": "selected"}}],
-        "outline": [{"properties": {"show": lit(True), "lineColor": colour("#dfe4e8")}, "selector": {"id": "default"}}]}, container=frame(alt="Compare with target or with last year"), phone=(164, 98, 160, 44))
+        "outline": [{"properties": {"show": lit(True), "lineColor": colour("#dfe4e8")}, "selector": {"id": "default"}}]}, container=frame(alt="Compare with target or with last year"), phone=(0, 180, 324, 44))
     cols = [("Store.store", "Store", 110), ("Of baseline", "Achieved", 72), ("Gap bar", "Gap", 172), ("Largest cause", "Largest cause", 130), ("Trend", "Share of target, 24 months", 172), ("Bullet", "Progress to it", 172),
             ("Net sales", "Net sales", 90), ("Refund rate", "Refunded", 76), ("Rank move", "Rank move", 84), ("Store.region", "Region", 80)]
     ref = {c: (f"Sales.{c}" if c in M else c) for c, _, _ in cols}
@@ -192,7 +192,7 @@ def performance():
                "columnWidth": [{"properties": {"value": lit(w)}, "selector": {"metadata": ref[c]}} for c, _, w in cols]}
     look = frame(alt="One row per store: share achieved, gap, largest cause, 24-month trend, net sales, refunds and rank. Lowest share first.")
     look["visualTooltip"] = [{"properties": {"show": lit(True), "type": lit("Canvas"), "section": lit("storetip")}}]
-    p.add("stores", "tableEx", (28, 118, 1224, 590), {"Values": [projection(c, n) for c, n, _ in cols]}, objects, look, sort=("Of baseline", "Ascending"), phone=(0, 146, 324, 480))
+    p.add("stores", "tableEx", (28, 118, 1224, 590), {"Values": [projection(c, n) for c, n, _ in cols]}, objects, look, sort=("Of baseline", "Ascending"), phone=(0, 230, 324, 520))
     return p
 
 
@@ -216,16 +216,16 @@ def diagnosis():
              pageBinding={"name": "drillbinding", "type": "Drillthrough", "acceptsFilterContext": "None", "parameters": [{"name": "Param_drillstore", "boundFilter": "drillstore", "fieldExpr": field("Store.store")}]})
     p.top("Headline 3", "Limits come from the first 18 months, January 2023 to June 2024.", phone=True)
     c = p.deneb("control", (28, 118, 660, 270), ["Calendar.month_start", "Of target", "Normal share", "Lower limit", "Upper limit"], specs.control(), "Monthly sales as a share of target",
-                "Points outside the shaded band are unlikely to be chance", "Headline 3", phone=(0, 146, 324, 210))
+                "Points outside the shaded band are unlikely to be chance", "Headline 3", phone=(0, 180, 324, 210))
     p.ignore(p.period, c)
     p.deneb("week", (28, 396, 660, 300), ["Calendar.week_start", "Calendar.weekday_sort", "Orders", "Orders 52 weeks earlier"], specs.heatmap(), "Orders by weekday and week",
             "Darker means more orders. The right column compares each weekday with 52 weeks earlier", "Heatmap of orders for each weekday and week, with the change on last year for each weekday")
     p.deneb("peers", (714, 118, 538, 350), ["Metric.metric", "Metric.metric_sort", "Metric.good_direction", "Compare store.compare_store", "Similar store value", "Similar store label", "Is this store"], specs.peers(),
-            "Compared with similar stores", "Similar stores named", "Six measures of this store beside its four most similar stores", phone=(0, 362, 324, 270))
+            "Compared with similar stores", "Similar stores named", "Six measures of this store beside its four most similar stores", phone=(0, 396, 324, 270))
     p.add("reasons", "clusteredBarChart", (714, 480, 538, 216), {"Category": [{**projection("Returns.reason"), "active": True}], "Y": [projection("Refunds")]},
           {"valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}], "labels": [{"properties": {"show": lit(True), "fontSize": lit(9), "color": colour(INK), "labelDisplayUnits": lit(1000), "labelPrecision": lit(1)}}],
            "categoryAxis": [{"properties": {"showAxisTitle": lit(False), "preferredCategoryWidth": lit(20), "innerPadding": lit(30), "fontSize": lit(9), "labelColor": colour(INK)}}], "dataPoint": [{"properties": {"fill": colour("#8fa1b0")}}]},
-          frame("Why goods came back", "Refunds by stated reason", "Refunds by reason, largest first"), sort=("Refunds", "Descending"), phone=(0, 638, 324, 200))
+          frame("Why goods came back", "Refunds by stated reason", "Refunds by reason, largest first"), sort=("Refunds", "Descending"), phone=(0, 672, 324, 200))
     return p
 
 
