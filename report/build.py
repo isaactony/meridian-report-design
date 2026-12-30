@@ -26,6 +26,10 @@ def colour(v):
     return {"solid": {"color": lit(v) if isinstance(v, str) else v}}
 
 
+NOTHING = {"fill": [{"properties": {"show": lit(False)}}], "outline": [{"properties": {"show": lit(False)}}]}         # a shape that only carries its title
+NO_PILLS = {"actionButtonSection": [{"properties": {"show": lit(False)}}]}
+
+
 def field(ref):
     """'Store.region' is a column, 'Net sales' is a measure."""
     if ref in M:
@@ -125,7 +129,7 @@ class Page:
             "fill": [{"properties": {"show": lit(False)}}], "outline": [{"properties": {"show": lit(False)}}],
             "accentBar": [{"properties": {"show": lit(False)}}, {"properties": {"show": lit(True), "color": colour(INK), "position": lit("Bottom"), "width": lit(3)}, "selector": on}]},
             container=frame(alt="Page tabs"))
-        self.add("headline", "textbox", (28, 46, 1224, 70), objects={"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": " ", "textStyle": {"fontSize": "1pt"}}]}]}}]}, container=frame(headline, sub, headline, size=16),
+        self.add("headline", "shape", (28, 46, 1224, 70), objects=NOTHING, container=frame(headline, sub, headline, size=16),
                  phone=(0, 0, 324, 96) if phone else None)
         self.period = self.slicer("period", (1112, 6, 140, 38), "Calendar.period", ["H2 2025"], "Half year", sync="period", phone=(0, 98, 160, 44) if phone else None,
                                   filters=[keep("later", "Calendar.period", ["H1 2024", "H2 2024", "H1 2025", "H2 2025"])])
@@ -174,21 +178,21 @@ def performance():
         "bookmarks": [{"properties": {"bookmarkGroup": lit("comparison"), "selectedBookmark": lit("againsttarget"), "allowDeselectionBookmark": lit(False)}}],
         "text": [{"properties": {"fontColor": colour(MUTED), "fontSize": lit(10)}, "selector": {"id": "default"}}, {"properties": {"fontColor": colour(INK), "bold": lit(True), "fontSize": lit(10)}, "selector": {"id": "selected"}}],
         "fill": [{"properties": {"show": lit(True), "fillColor": colour("#ffffff")}, "selector": {"id": "default"}}, {"properties": {"show": lit(True), "fillColor": colour("#e9edf0")}, "selector": {"id": "selected"}}],
-        "outline": [{"properties": {"show": lit(True), "lineColor": colour("#dfe4e8")}, "selector": {"id": "default"}}]}, container=frame(alt="Compare with target or with last year"))
-    cols = [("Store.store", "Store", 110), ("Of baseline", "Achieved", 72), ("Gap bar", "Gap", 200), ("Largest cause", "Largest cause", 124), ("Trend", "Share of target, 24 months", 150), ("Bullet", "Against plan", 162),
+        "outline": [{"properties": {"show": lit(True), "lineColor": colour("#dfe4e8")}, "selector": {"id": "default"}}]}, container=frame(alt="Compare with target or with last year"), phone=(164, 98, 160, 44))
+    cols = [("Store.store", "Store", 110), ("Of baseline", "Achieved", 72), ("Gap bar", "Gap", 172), ("Largest cause", "Largest cause", 130), ("Trend", "Share of target, 24 months", 172), ("Bullet", "Progress to it", 172),
             ("Net sales", "Net sales", 90), ("Refund rate", "Refunded", 76), ("Rank move", "Rank move", 84), ("Store.region", "Region", 80)]
     ref = {c: (f"Sales.{c}" if c in M else c) for c, _, _ in cols}
 
     def painted(c, measure):
         return {"properties": {"fontColor": colour(bound(measure))}, "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": ref[c]}}
-    objects = {"grid": [{"properties": {"imageHeight": lit(24), "rowPadding": lit(3), "gridVertical": lit(False), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0"), "outlineColor": colour("#dfe4e8"), "textSize": lit(10)}}],
+    objects = {**NO_PILLS, "grid": [{"properties": {"imageHeight": lit(24), "imageWidth": lit(150), "rowPadding": lit(3), "gridVertical": lit(False), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0"), "outlineColor": colour("#dfe4e8"), "textSize": lit(10)}}],
                "columnHeaders": [{"properties": {"fontColor": colour(MUTED), "backColor": colour("#ffffff"), "fontSize": lit(9), "autoSizeColumnWidth": lit(False)}}],
                "values": [{"properties": {"backColorPrimary": colour("#ffffff"), "backColorSecondary": colour("#ffffff"), "fontColorPrimary": colour(INK), "fontColorSecondary": colour(INK)}},
                           painted("Of baseline", "Colour of share"), painted("Refund rate", "Colour of refunds")],
                "total": [{"properties": {"totals": lit(False)}}],
                "columnWidth": [{"properties": {"value": lit(w)}, "selector": {"metadata": ref[c]}} for c, _, w in cols]}
     look = frame(alt="One row per store: share achieved, gap, largest cause, 24-month trend, net sales, refunds and rank. Lowest share first.")
-    look["visualTooltip"] = [{"properties": {"show": lit(True), "type": lit("ReportPage"), "section": lit("storetip")}}]
+    look["visualTooltip"] = [{"properties": {"show": lit(True), "type": lit("Canvas"), "section": lit("storetip")}}]
     p.add("stores", "tableEx", (28, 118, 1224, 590), {"Values": [projection(c, n) for c, n, _ in cols]}, objects, look, sort=("Of baseline", "Ascending"), phone=(0, 146, 324, 480))
     return p
 
@@ -201,7 +205,7 @@ def variance():
     p.top("Headline 2", "Planned basket and discount come from the same months a year earlier. Planned orders are what the target would then need.", {"value": ["Brighton"], "sync": "store"})
     basis(p, (788, 6, 154, 38))
     p.deneb("gap", (28, 118, 650, 500), GAP, specs.waterfall(), "How the gap opened", "The bars start above zero so that the steps are readable", "Headline 2", filters=[keep("gapsteps", "Step.chart", ["gap"])])
-    p.add("refunds", "textbox", (28, 632, 650, 60), objects={"general": [{"properties": {"paragraphs": [{"textRuns": [{"value": " ", "textStyle": {"fontSize": "1pt"}}]}]}}]}, container=frame("Refund note", alt="Refund note", size=10, bold=False))
+    p.add("refunds", "shape", (28, 632, 650, 60), objects=NOTHING, container=frame("Refund note", alt="Refund note", size=10, bold=False))
     p.deneb("drivers", (706, 118, 546, 520), ["Compare store.compare_store", "Step.step_sort", "Step value of each store", "Gap of each store", "Is this store"], specs.drivers(), "The same split for every shop",
             "All bars share one scale, largest shortfall first", "Bars for orders, basket size and discount for each of the 15 shops, with the picked store in dark", filters=[keep("driversteps", "Step.chart", ["gap"]), keep("three", "Step.step_sort", [2, 3, 4], True)])
     return p
@@ -237,7 +241,7 @@ def products():
     p.ignore(p.store, pair)
     p.slicer("breakdown", (1112, 474, 140, 38), "Break down by.Break down by", ["Category"], "Break down by")
     p.add("breakdowntable", "pivotTable", (654, 480, 440, 216), {"Rows": [{**projection("Product.category"), "active": True}], "Columns": [{**projection("Compare.Time"), "active": True}], "Values": [projection("Net sales")]},
-          {"rowHeaders": [{"properties": {"showExpandCollapseButtons": lit(False), "stepped": lit(False)}}], "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(False)}}], "grid": [{"properties": {"textSize": lit(9), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0")}}],
+          {**NO_PILLS, "rowHeaders": [{"properties": {"showExpandCollapseButtons": lit(False), "stepped": lit(False)}}], "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(False)}}], "grid": [{"properties": {"textSize": lit(9), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0")}}],
            "columnHeaders": [{"properties": {"fontColor": colour(MUTED)}}]}, frame("Net sales, broken down", "Pick what to break it down by on the right", "Net sales now and a year before, with the change"))
     q = p.visuals["products_breakdowntable"]["visual"]["query"]["queryState"]["Rows"]
     q["fieldParameters"] = [{"parameterExpr": field("Break down by.Break down by"), "index": 0, "length": 1}]

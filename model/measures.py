@@ -44,7 +44,7 @@ RETURN
         TRUE (),
         ISBLANK ( [Net sales] ), BLANK (),
         [Below 90%] = 0 && [Refunds jumped] = 1, "more refunds",
-        [Gap] >= 0, "on plan",
+        [Gap] >= 0, "no shortfall",
         worst = o, "fewer orders",
         worst = b, "smaller baskets",
         worst = d, "deeper discounts",
