@@ -270,16 +270,16 @@ RETURN
 add("Cell charts", "Gap bar", f"""
 VAR gap = [Gap]
 VAR biggest = MAXX ( ALLSELECTED ( Store ), ABS ( [Gap] ) )
-VAR size = DIVIDE ( ABS ( gap ), biggest ) * 68
+VAR size = DIVIDE ( ABS ( gap ), biggest ) * 48
 VAR colour = IF ( [Of baseline] < 0.9, "{HOT}", "{BAR}" )
 VAR ink = IF ( [Of baseline] < 0.9, "{HOT}", "{INK}" )
 VAR words = IF ( gap >= 0, "+" ) & [Gap in words]
 RETURN
     IF (
         NOT ISBLANK ( gap ) && HASONEVALUE ( Store[store] ),
-        "{URI.format(w=190)}<line x1='120' x2='120' y1='0' y2='24' stroke='%239aa7b1'/><rect y='6' height='12' x='" & {N("IF ( gap < 0, 120 - size, 120 )")} & "' width='" & {N("size")}
+        "{URI.format(w=190)}<line x1='95' x2='95' y1='0' y2='24' stroke='%239aa7b1'/><rect y='6' height='12' x='" & {N("IF ( gap < 0, 95 - size, 95 )")} & "' width='" & {N("size")}
             & "' fill='" & colour & "'/><text font-family='Segoe UI,sans-serif' font-size='12' y='16' fill='" & ink & "' text-anchor='" & IF ( gap < 0, "end", "start" )
-            & "' x='" & {N("IF ( gap < 0, 115 - size, 125 + size )")} & "'>" & words & "</text></svg>"
+            & "' x='" & {N("IF ( gap < 0, 90 - size, 100 + size )")} & "'>" & words & "</text></svg>"
     )""", image=True)
 
 # ---- the same figures for every shop, whatever store is picked, and colours for table text
