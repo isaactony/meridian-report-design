@@ -219,8 +219,8 @@ VAR d = [Net sales] - [Net sales LY] - v - m
 VAR largest = MAX ( MAX ( ABS ( v ), ABS ( m ) ), ABS ( d ) )
 VAR amount = SWITCH ( largest, ABS ( v ), v, ABS ( m ), m, d )
 RETURN
-    who & ": " & SWITCH ( largest, ABS ( v ), "units sold", ABS ( m ), "product mix", "discounts" ) & " moved sales most, by "
-        & IF ( amount < 0, "−", "+" ) & FORMAT ( ABS ( amount ) / 1000, "£#,0" ) & "k" """)
+    who & ": " & SWITCH ( largest, ABS ( v ), "units sold", ABS ( m ), "product mix", "discounts" ) & " moved sales most, "
+        & IF ( amount < 0, "taking away ", "adding " ) & FORMAT ( ABS ( amount ) / 1000, "£#,0" ) & "k" """)
 add("Sentences", "Headline 5", """
 VAR who = SELECTEDVALUE ( Store[store], "All stores" )
 VAR change = [Scenario profit] - [Profit after refunds]

@@ -8,6 +8,7 @@ PERIOD = "TREATAS ( {\"H2 2025\"}, 'Calendar'[period] )"
 
 def check(root, model, workspace):
     import sempy.fabric as fabric
+
     from model.measures import M
     expected = json.loads((root / "data" / "expected.json").read_text())
 

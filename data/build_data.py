@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
 from scenario import f, p, r, s, t
 
 OUT = Path(__file__).parent

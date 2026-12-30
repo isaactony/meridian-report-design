@@ -27,7 +27,6 @@ def colour(v):
 
 
 NOTHING = {"fill": [{"properties": {"show": lit(False)}}], "outline": [{"properties": {"show": lit(False)}}]}         # a shape that only carries its title
-NO_PILLS = {"actionButtonSection": [{"properties": {"show": lit(False)}}]}
 
 
 def field(ref):
@@ -185,7 +184,7 @@ def performance():
 
     def painted(c, measure):
         return {"properties": {"fontColor": colour(bound(measure))}, "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": ref[c]}}
-    objects = {**NO_PILLS, "grid": [{"properties": {"imageHeight": lit(24), "imageWidth": lit(150), "rowPadding": lit(3), "gridVertical": lit(False), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0"), "outlineColor": colour("#dfe4e8"), "textSize": lit(10)}}],
+    objects = {"grid": [{"properties": {"imageHeight": lit(24), "imageWidth": lit(150), "rowPadding": lit(3), "gridVertical": lit(False), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0"), "outlineColor": colour("#dfe4e8"), "textSize": lit(10)}}],
                "columnHeaders": [{"properties": {"fontColor": colour(MUTED), "backColor": colour("#ffffff"), "fontSize": lit(9), "autoSizeColumnWidth": lit(False)}}],
                "values": [{"properties": {"backColorPrimary": colour("#ffffff"), "backColorSecondary": colour("#ffffff"), "fontColorPrimary": colour(INK), "fontColorSecondary": colour(INK)}},
                           painted("Of baseline", "Colour of share"), painted("Refund rate", "Colour of refunds")],
@@ -214,7 +213,7 @@ def variance():
 def diagnosis():
     f = {"name": "drillstore", "field": field("Store.store"), "type": "Categorical", "howCreated": "Drillthrough", "filter": one_of("Store.store", ["Bristol"])}
     p = Page("diagnosis", "Diagnosis", type="Drillthrough", filterConfig={"filters": [f]},
-             pageBinding={"name": "drillbinding", "type": "Drillthrough", "parameters": [{"name": "Param_drillstore", "boundFilter": "drillstore", "fieldExpr": field("Store.store")}]})
+             pageBinding={"name": "drillbinding", "type": "Drillthrough", "acceptsFilterContext": "None", "parameters": [{"name": "Param_drillstore", "boundFilter": "drillstore", "fieldExpr": field("Store.store")}]})
     p.top("Headline 3", "Limits come from the first 18 months, January 2023 to June 2024.", phone=True)
     c = p.deneb("control", (28, 118, 660, 270), ["Calendar.month_start", "Of target", "Normal share", "Lower limit", "Upper limit"], specs.control(), "Monthly sales as a share of target",
                 "Points outside the shaded band are unlikely to be chance", "Headline 3", phone=(0, 146, 324, 210))
@@ -239,9 +238,10 @@ def products():
                    "All stores and years. Orange pairs share an order far more often than chance", "Matrix of product groups bought together, compared with chance")
     p.ignore(p.period, pair)
     p.ignore(p.store, pair)
-    p.slicer("breakdown", (1112, 474, 140, 38), "Break down by.Break down by", ["Category"], "Break down by")
+    name = p.slicer("breakdown", (1112, 474, 140, 38), "Break down by.Break down by", None, "Break down by")
+    p.visuals[name]["visual"]["objects"]["general"] = [{"properties": {"filter": {"filter": one_of("Break down by.Fields", ["''Product''[category]"])}}}]
     p.add("breakdowntable", "pivotTable", (654, 480, 440, 216), {"Rows": [{**projection("Product.category"), "active": True}], "Columns": [{**projection("Compare.Time"), "active": True}], "Values": [projection("Net sales")]},
-          {**NO_PILLS, "rowHeaders": [{"properties": {"showExpandCollapseButtons": lit(False), "stepped": lit(False)}}], "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(False)}}], "grid": [{"properties": {"textSize": lit(9), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0")}}],
+          {"rowHeaders": [{"properties": {"showExpandCollapseButtons": lit(False), "stepped": lit(False)}}], "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(False)}}], "grid": [{"properties": {"textSize": lit(9), "gridHorizontal": lit(True), "gridHorizontalColor": colour("#e9edf0")}}],
            "columnHeaders": [{"properties": {"fontColor": colour(MUTED)}}]}, frame("Net sales, broken down", "Pick what to break it down by on the right", "Net sales now and a year before, with the change"))
     q = p.visuals["products_breakdowntable"]["visual"]["query"]["queryState"]["Rows"]
     q["fieldParameters"] = [{"parameterExpr": field("Break down by.Break down by"), "index": 0, "length": 1}]
@@ -263,9 +263,9 @@ def what_if():
 
 
 def tip():
-    p = Page("storetip", "Store tooltip", 420, 250, type="Tooltip", visibility="HiddenInViewMode", pageBinding={"name": "storetipbinding", "type": "Tooltip", "parameters": []})
+    p = Page("storetip", "Store tooltip", 420, 310, type="Tooltip", visibility="HiddenInViewMode", pageBinding={"name": "storetipbinding", "type": "Tooltip", "parameters": []})
     p.page["displayOption"] = "ActualSize"
-    p.deneb("gap", (8, 6, 404, 238), GAP, specs.waterfall(), "Headline 2", None, "Headline 2", filters=[keep("tipsteps", "Step.chart", ["gap"])])
+    p.deneb("gap", (8, 6, 404, 298), GAP, specs.waterfall(), "Headline 2", None, "Headline 2", filters=[keep("tipsteps", "Step.chart", ["gap"])])
     return p
 
 
